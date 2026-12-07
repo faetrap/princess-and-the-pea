@@ -1,0 +1,11 @@
+{
+  "name": "princess-and-the-pea",
+  "private": true,
+  "type": "module",
+  "description": "A to-do list where unfinished tasks are peas under the princess's mattresses.",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "test:tz": "for tz in America/New_York Europe/London Asia/Tokyo UTC; do echo \"== $tz\"; TZ=$tz node --test test/*.test.js | grep -E '^ℹ (pass|fail)' || exit 1; done",
+    "serve": "node tools/serve.mjs 5173"
+  }
+}

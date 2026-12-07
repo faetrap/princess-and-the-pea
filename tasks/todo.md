@@ -93,23 +93,42 @@ State { version, tasks: Task[], nights: Night[], bedtime: '00:00', lastResolvedA
 
 ## Build checklist
 
-- [ ] 1. Scaffold: `index.html`, `src/`, `assets/` placeholders, README
-- [ ] 2. `engine.js` + tests (points, tiers, growth, multi-night catch-up, streak, DST/timezone edge)
-- [ ] 3. `store.js` with schema version + corrupted-data fallback
-- [ ] 4. Task list UI: add (small/big), complete, delete, edit
-- [ ] 5. Daytime scene: mattress stack, peas drawn per task, sitting princess + leg swing
-- [ ] 6. Bedtime replay + morning result card
-- [ ] 7. Sleep log + streak view
-- [ ] 8. Settings: bedtime time
-- [ ] 9. Swap in Gen-AI art from `ASSETS.md`
-- [ ] 10. Verify in browser (desktop + phone width), deploy to GitHub Pages
+- [x] 1. Scaffold: `index.html`, `src/`, README
+- [x] 2. `engine.js` + tests (points, tiers, growth, multi-night catch-up, streak, DST/timezone edge)
+- [x] 3. `store.js` with schema version + corrupted-data fallback
+- [ ] 4. Task list UI: add (small/big), complete, delete — ✅ · **edit title — not built**
+- [x] 5. Daytime scene: mattress stack, peas drawn per task, sitting princess + leg swing
+- [x] 6. Bedtime replay + morning result card
+- [x] 7. Sleep log + streak view
+- [x] 8. Settings: bedtime time
+- [x] 9. Gen-AI art processed into `assets/game/` (`tools/process_art.py`)
+- [ ] 10. Verify in browser (desktop + phone width) — ✅ · **deploy to GitHub Pages — not done**
 
-## Open questions
+## Decisions made during the build
 
-- Delete vs complete: should **deleting** a task (instead of completing it) also clear its peas
-  with no penalty? Default plan: yes, deleting removes it entirely.
-- Max peas drawn: with many tasks, show up to ~15 peas then a "+N" badge? (Default: yes.)
+- Deleting a task removes it and its peas with no penalty.
+- Pea display: 36 slots (6 seams × 2 sides × 3). Beyond that, extra peas still count for points
+  but aren't drawn; the list shows every task. (No "+N" in the scene yet.)
+- Undo a completion only until the next bedtime.
+- Completed tasks are pruned 14 days after completion.
+- Catch-up is capped at 400 missed nights.
+- Room art drawn at 2× (250×188 → 500×376), princess/mattresses/peas at 1× — crisper characters.
+- Mood faces are pixel patches in `src/faces.js`, tied to sprite coordinates: re-check them if
+  `princess-*.png` is regenerated.
 
-## Review
+## Review (2026-12-07)
 
-_(filled in after build)_
+**Verified**
+- 21 unit tests pass in New York, London, Tokyo and UTC; mutation check (bad peas +2, peas in
+  top/bottom layers) makes them fail as expected.
+- In the browser: add small/big, finish → points drop, undo, two-step delete, reload keeps data,
+  3-night catch-up (7 → 13 → 19 pts, "1 grew big, 8 rotten" — matches hand calculation),
+  night replay scene, morning card, sleep log, bedtime change (countdown shifts 30 min),
+  phone width 375 px, no console errors.
+- All 8 mood faces and the leg-swing frames inspected at 5× zoom.
+
+**Not verified / known gaps**
+- Not tested in Safari or Firefox (only the app's Chromium pane).
+- Night fade + leg swing only seen as snapshots; the preview pane throttles animation.
+- Restless sleep brow is subtle; relies on sweat-drop effect to read.
+- No title editing; no "+N" pea counter in the scene.

@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Princess and the Pea</title>
+  <meta name="description" content="A to-do list where every unfinished task is a pea under the princess's mattresses.">
+  <meta name="theme-color" content="#bbd9f3">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700&family=Pinyon+Script&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+  <main class="app">
+    <h1 class="title">Princess &amp; the Pea</h1>
+
+    <section class="stage" aria-live="polite">
+      <canvas id="scene" width="500" height="376" role="img" aria-label="The princess on her mattress stack"></canvas>
+      <div id="bubble" class="bubble" hidden></div>
+    </section>
+
+    <p id="status" class="status"></p>
+
+    <form id="add" class="add" autocomplete="off">
+      <label class="sr-only" for="add-title">New task</label>
+      <input id="add-title" maxlength="120" placeholder="Write a letter to the king" required>
+      <div class="size" role="radiogroup" aria-label="Pea size">
+        <button type="button" class="size-btn" data-size="small" role="radio" aria-checked="true">
+          <span class="pea pea-small" aria-hidden="true"></span>Small
+        </button>
+        <button type="button" class="size-btn" data-size="big" role="radio" aria-checked="false">
+          <span class="pea pea-big" aria-hidden="true"></span>Big
+        </button>
+      </div>
+      <button type="submit" class="primary">Add pea</button>
+      <p id="add-error" class="error" hidden></p>
+    </form>
+
+    <ul id="list" class="list"></ul>
+    <p id="empty" class="empty" hidden>No peas tonight. She'll sleep like a dream.</p>
+
+    <details id="done-wrap" class="done" hidden>
+      <summary>Done today (<span id="done-count">0</span>)</summary>
+      <ul id="done" class="list"></ul>
+    </details>
+
+    <nav class="footer">
+      <button type="button" id="open-log">Sleep log</button>
+      <button type="button" id="open-settings">Bedtime</button>
+    </nav>
+    <p id="storage-note" class="note" hidden></p>
+  </main>
+
+  <!-- Morning result card -->
+  <div id="morning" class="overlay" hidden>
+    <div class="card" role="dialog" aria-modal="true" aria-labelledby="m-title">
+      <p id="m-title" class="script">Last night</p>
+      <p id="m-kaomoji" class="kaomoji"></p>
+      <p id="m-tier" class="tier"></p>
+      <p id="m-line" class="muted"></p>
+      <p id="m-streak" class="pill"></p>
+      <p id="m-growth" class="muted small"></p>
+      <ul id="m-more" class="mini-log"></ul>
+      <button type="button" id="m-ok" class="primary">Good morning</button>
+    </div>
+  </div>
+
+  <!-- Sleep log -->
+  <div id="log" class="overlay" hidden>
+    <div class="card" role="dialog" aria-modal="true" aria-labelledby="log-title">
+      <p id="log-title" class="script">Sleep log</p>
+      <div class="streaks">
+        <div><span id="streak-now">0</span><small>night streak</small></div>
+        <div><span id="streak-best">0</span><small>best streak</small></div>
+      </div>
+      <ul id="log-list" class="log-list"></ul>
+      <button type="button" class="close primary">Close</button>
+    </div>
+  </div>
+
+  <!-- Settings -->
+  <div id="settings" class="overlay" hidden>
+    <form id="settings-form" class="card" role="dialog" aria-modal="true" aria-labelledby="set-title">
+      <p id="set-title" class="script">Bedtime</p>
+      <label class="field">At this time each night, leftover peas decide how she sleeps.
+        <input type="time" id="bedtime" required>
+      </label>
+      <div class="row">
+        <button type="button" class="close">Cancel</button>
+        <button type="submit" class="primary">Save</button>
+      </div>
+    </form>
+  </div>
+
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>
