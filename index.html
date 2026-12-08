@@ -23,8 +23,9 @@
   <main class="panel">
     <section id="tonight" class="tonight" aria-label="Tonight so far">
       <p class="tonight-label">Tonight so far</p>
-      <p class="tonight-main"><span id="t-points" class="t-points">0 pokes</span><span id="t-tier" class="t-tier"></span></p>
-      <p id="t-bedtime" class="t-bedtime"></p>
+      <p class="t-points" id="t-points">0 pokes</p>
+      <p id="t-tier" class="t-tier"></p>
+      <p class="t-bedtime"><svg class="moon" viewBox="0 0 7 7" aria-hidden="true"><path d="M2 0h3v1H2zM1 1h2v1H1zM0 2h2v3H0zM1 5h2v1H1zM2 6h3v1H2z"/></svg><span id="t-bedtime"></span></p>
     </section>
 
     <button type="button" id="open-add" class="add-main primary" aria-controls="add" aria-expanded="false">
@@ -62,7 +63,8 @@
       </div>
     </form>
 
-    <ul id="list" class="list"></ul>
+    <h2 class="list-label" id="list-label">Today's tasks</h2>
+    <ul id="list" class="list" aria-labelledby="list-label"></ul>
     <p id="empty" class="empty" hidden>No peas tonight. She'll sleep like a dream.</p>
 
     <details id="done-wrap" class="done" hidden>

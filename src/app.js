@@ -207,6 +207,7 @@ function renderList() {
       <button type="button" class="check" data-act="done" aria-label="Finish ${esc(t.title)}"></button>
       <span class="peas" aria-label="${t.size} pea${t.badPeas ? ` and ${t.badPeas} rotten` : ''}">${peaIcons(t)}</span>
       <span class="name"><span>${esc(t.title)}</span>${badge(t)}</span>
+      <span class="cost">${pokes(E.taskPoints(t))}</span>
       <button type="button" class="del" data-act="del" aria-label="Delete ${esc(t.title)}">×</button>
     </li>`).join('');
   open.forEach((t) => seen.add(t.id));

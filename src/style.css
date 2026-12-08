@@ -274,7 +274,6 @@ button.primary:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 va
 }
 .tonight p { margin: 0; }
 .tonight-label { font-size: 12px; color: var(--ink-soft); letter-spacing: 0.04em; text-transform: uppercase; }
-.tonight-main { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 2px 0 !important; }
 .t-points { font-family: var(--pixel); font-weight: 700; font-size: 32px; line-height: 1.1; color: var(--ink); }
 .t-tier { font-size: 15px; font-weight: 700; }
 .tonight[data-tier='perfect'] .t-tier, .tonight[data-tier='okay'] .t-tier { color: #3d7a2a; }
@@ -405,3 +404,26 @@ button.primary, .row button:not(.primary) { height: 44px; }
 .chip::after, .repeat-opt::after { content: ''; position: absolute; inset: -7px -3px; } /* from inside the 2px border: 30 + 14 = 44px */
 .link::after { content: ''; position: absolute; inset: -12px -6px; }
 .adder-close { width: 44px; height: 44px; top: 4px; right: 4px; }
+
+/* ---- Panel polish (round 8) ----
+   Tonight card: number › mood line › bedtime meta, each on its own line.
+   "Today's tasks" joins "Tonight so far" and "Done today" as a section label. */
+.t-points { font-size: 28px; line-height: 1.15; margin-top: 4px !important; }
+.t-tier { font-size: 15px; font-weight: 700; margin-top: 2px !important; }
+.t-bedtime { display: flex; align-items: center; gap: 6px; margin-top: 12px !important; }
+.moon { width: 14px; height: 14px; flex: none; fill: var(--ink-soft); shape-rendering: crispEdges; }
+.list-label {
+  font-family: var(--pixel); font-weight: 600; font-size: 14px; letter-spacing: 0.02em;
+  color: var(--ink-soft); margin: 16px 0 0; line-height: 1.2;
+}
+.list-label + .list { margin-top: 8px; }
+.item .name { font-size: 15px; line-height: 1.35; }
+/* each task says what it costs her, in the same unit as the Tonight number;
+   the pea sits right beside the name instead of in a wide column */
+.item { gap: 10px; }
+.item .peas { width: auto; min-width: 16px; justify-content: center; }
+.item .cost {
+  flex: none; font-size: var(--t-meta); color: var(--ink-soft); white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.item .del { margin-left: -4px; }

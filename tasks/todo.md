@@ -219,3 +219,11 @@ New rooms received 2026-12-08 (day + night, aligned within 1 source px).
 - [x] Tap the princess: kaomoji steps to the next face of the same tier (kaomojiFor shift); hit-test maps screen → scene px via view; pea cursor on hover.
 - [x] Panel scales (transform, --ui) up to 1.5× until it's ~6% of the window from the canopy; title refits to it. 1280: 1.30×, 1440: 1.15×, 1920: 1.5×. Phones unscaled.
 - [x] Round 7 final check: panel scale toned down (cap 1.2×, gap 12% of width): 1440 = 1.0×, 1680 = 1.06×, 1920 = 1.2×. Audit across list, add steps 1–2, bedtime, log, guide, morning card, phone: contrast all ≥4.5:1; remaining targets raised to 44px (primary/cancel buttons, card ×, add-card ×; chips/repeat/"change" get invisible 44px hit areas); Escape and × close every card; tap-to-change works on phone; 28 tests in 4 time zones.
+
+## Round 8 — panel polish (branch `dev/panel-polish`)
+- [x] "Today's tasks" section label above the list (same style as "Tonight so far" / "Done today"; no colon, to match its siblings)
+- [x] Task names 16 → 15px; pea sits beside the name
+- [x] Each task shows its cost on the right ("3 pokes" / "1 poke", includes rotten peas, so rows add up to the Tonight total) — Yen picked this over tag / grouping / stripe
+- [x] "X pokes" 32 → 28px; mood + kaomoji on its own line
+- [x] Pixel moon before "She dozes off in…", moved 12px down
+- Audit: group gap 28px vs label→list 8px; label aligned with cards; cost text 5.1:1; no horizontal scroll at 375; 28 tests pass
