@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   tierFor, taskPoints, currentPoints, newState, addTask, completeTask, uncompleteTask, deleteTask,
   setBedtime, resolveBedtimes, streaks, brokenStreak, nextBedtimeAfter, nightLabel, pruneDone,
+  todayLabel, openTasks, isDueOn, TIERS, kaomojiFor,
 } from '../src/engine.js';
 
 // Local-time helper: L(2026, 12, 7, 15) = 7 Dec 2026 15:00 in the test's TZ.
@@ -143,4 +144,67 @@ test('pruneDone keeps open tasks and recent completions', () => {
   s = completeTask(s, 't0', L(2026, 12, 1));
   const pruned = pruneDone(s, L(2026, 12, 30));
   assert.deepEqual(pruned.tasks.map((t) => t.id), ['t1']);
+});
+
+// ---- repeating tasks ----
+
+test('a missed daily task pokes every night but never grows', () => {
+  let s = addTask(newState(L(2026, 12, 7, 9)), { title: 'Stretch', size: 'small', repeat: 'daily' }, L(2026, 12, 7, 9), 'd');
+  const r = resolveBedtimes(s, L(2026, 12, 10, 9)); // 3 nights: Mon, Tue, Wed
+  assert.deepEqual(r.fresh.map((n) => n.points), [1, 1, 1]);
+  const t = r.state.tasks[0];
+  assert.equal(t.size, 'small');
+  assert.equal(t.badPeas, 0);
+});
+
+test('a finished daily task comes back after bedtime and that night is perfect', () => {
+  let s = addTask(newState(L(2026, 12, 7, 9)), { title: 'Stretch', size: 'big', repeat: 'daily' }, L(2026, 12, 7, 9), 'd');
+  s = completeTask(s, 'd', L(2026, 12, 7, 18));
+  const r = resolveBedtimes(s, L(2026, 12, 8, 9));
+  assert.equal(r.fresh[0].points, 0);
+  assert.equal(r.state.tasks[0].doneAt, null); // back on the list for Tuesday
+  assert.equal(currentPoints(r.state.tasks), 3);
+});
+
+test('a weekday task skips Saturday and Sunday nights', () => {
+  let s = addTask(newState(L(2026, 12, 11, 9)), { title: 'Inbox zero', size: 'small', repeat: 'weekdays' }, L(2026, 12, 11, 9), 'w');
+  const r = resolveBedtimes(s, L(2026, 12, 15, 9)); // nights of Fri, Sat, Sun, Mon
+  assert.deepEqual(r.fresh.map((n) => [n.date, n.points]), [
+    ['2026-12-11', 1], ['2026-12-12', 0], ['2026-12-13', 0], ['2026-12-14', 1],
+  ]);
+});
+
+test('a weekday task is off the list on Saturday daytime and back on Monday', () => {
+  const task = { id: 'w', title: 'x', size: 'small', badPeas: 0, createdAt: 0, doneAt: null, repeat: 'weekdays' };
+  const sat = todayLabel(L(2026, 12, 12, 14), '00:00');
+  const mon = todayLabel(L(2026, 12, 14, 14), '00:00');
+  assert.equal(sat, '2026-12-12');
+  assert.equal(isDueOn(task, sat), false);
+  assert.equal(openTasks([task], sat).length, 0);
+  assert.equal(isDueOn(task, mon), true);
+  assert.equal(currentPoints([task], mon), 1);
+});
+
+test('one-off tasks still grow next to a daily one', () => {
+  let s = newState(L(2026, 12, 7, 9));
+  s = addTask(s, { title: 'Once', size: 'small' }, L(2026, 12, 7, 9), 'o');
+  s = addTask(s, { title: 'Daily', size: 'small', repeat: 'daily' }, L(2026, 12, 7, 9), 'd');
+  const r = resolveBedtimes(s, L(2026, 12, 8, 9));
+  assert.equal(r.fresh[0].points, 2);
+  assert.equal(r.state.tasks.find((t) => t.id === 'o').size, 'big');
+  assert.equal(r.state.tasks.find((t) => t.id === 'd').size, 'small');
+});
+
+test('repeat must be once, daily or weekdays', () => {
+  assert.throws(() => addTask(newState(0), { title: 'x', size: 'small', repeat: 'hourly' }, 0, 'x'));
+});
+
+test('kaomojiFor: a tier face, stable for the same night', () => {
+  for (const tier of TIERS) {
+    const a = kaomojiFor(tier.id, '2026-12-07');
+    assert.ok(tier.faces.includes(a));
+    assert.equal(kaomojiFor(tier.id, '2026-12-07'), a);
+  }
+  const seen = new Set(['2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05'].map((d) => kaomojiFor('okay', d)));
+  assert.ok(seen.size > 1, 'different nights should vary');
 });

@@ -2,7 +2,7 @@
 //
 // The stack has 10 mattresses, index 0 = top (under the princess).
 // Peas are only tucked under mattresses 3–8 (indices 2..7) — never the top 2 or bottom 2.
-// Each seam has slots on the left and right edge where a pea pokes out.
+// Each seam has slots left and right of the middle where a pea bulges out.
 
 export const MATTRESSES = 10;
 export const PEA_LAYERS = [2, 3, 4, 5, 6, 7];

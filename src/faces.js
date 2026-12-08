@@ -75,19 +75,43 @@ export function paintFace(img, patch, skinAt) {
 }
 
 /**
- * Leg-swing frame for the sitting sprite: shorten one leg by 2 px (foot swung toward you).
- * Left leg spans x 15–21, right leg x 22–29, legs run y 49–64.
+ * Leg-swing pose for the sitting sprite. Each leg is redrawn from its own pixels:
+ * the shin is shortened by `lift` rows (foot kicked toward you) and the leg tilts outward,
+ * so a lifted leg reads as a kick. Legs run y 49–64 (hem at 48): left x 15–21, right x 22–27.
+ * lift: 0 (hanging) … 4 (kicked up).
  */
-export function legFrame(src, side) {
+export const LEG_LIFT_MAX = 4;
+const LEGS = [
+  { x0: 15, x1: 21, dir: -1 },
+  { x0: 22, x1: 27, dir: 1 },
+];
+const LEG_TOP = 49;
+const LEG_BOTTOM = 64;
+const SHIN_DROP_ROWS = [57, 59, 56, 60]; // plain shin rows, removed in this order as the foot rises
+
+export function legPose(src, liftLeft, liftRight) {
   const c = document.createElement('canvas');
   c.width = src.width;
   c.height = src.height;
   const g = c.getContext('2d');
   g.drawImage(src, 0, 0);
-  const [x0, x1] = side === 'left' ? [15, 21] : [22, 29];
-  const w = x1 - x0 + 1;
-  const lower = g.getImageData(x0, 58, w, 7); // y 58–64
-  g.clearRect(x0, 56, w, 9);
-  g.putImageData(lower, x0, 56);
+  g.clearRect(LEGS[0].x0, LEG_TOP, LEGS[1].x1 - LEGS[0].x0 + 1, LEG_BOTTOM - LEG_TOP + 1);
+  [liftLeft, liftRight].forEach((lift, i) => {
+    const { x0, x1, dir } = LEGS[i];
+    const n = Math.max(0, Math.min(LEG_LIFT_MAX, lift));
+    const drop = new Set(SHIN_DROP_ROWS.slice(0, n));
+    const rows = [];
+    for (let y = LEG_TOP; y <= LEG_BOTTOM; y++) if (!drop.has(y)) rows.push(y);
+    const splay = Math.ceil(n / 2); // outward tilt at the foot, in px
+    rows.forEach((sy, k) => {
+      const shift = dir * Math.round((splay * k) / (rows.length - 1));
+      g.drawImage(src, x0, sy, x1 - x0 + 1, 1, x0 + shift, LEG_TOP + k, x1 - x0 + 1, 1);
+    });
+  });
   return c;
 }
+
+// One swing cycle: legs move in turn, like kicking your feet off a high bed.
+export const SWING = [
+  [0, 4], [1, 3], [2, 1], [4, 0], [4, 0], [3, 1], [1, 2], [0, 4],
+];
