@@ -1,16 +1,20 @@
 // Draws the bedroom on a small canvas that CSS scales up with crisp pixels.
-// Room art is 250×188, drawn at 2× → 500×376. Princess, mattresses and peas are drawn at 1×.
+// Room art is 468×263 (one AI pixel = one art pixel), drawn at 1× so the room's pixels are
+// the same size as the princess's. Princess, mattresses and peas are drawn at 1× too.
 import { MATTRESSES, peasFor, layoutPeas } from './layout.js';
-import { SIT_FACES, SLEEP_FACES, FACE_SKIN_AT, paintFace, legFrame, INK } from './faces.js';
+import { SIT_FACES, SLEEP_FACES, FACE_SKIN_AT, paintFace, legPose, SWING, INK } from './faces.js';
 
-export const W = 500;
-export const H = 376;
-const CX = 218; // centre of the canopy
-const FLOOR_Y = 324; // bottom of the stack, on the rug
-const MW = 148; // mattress width
-const MH = 18; // mattress height
+export const W = 468;
+export const H = 263;
+export const CX = 270; // centre of the canopy: crown x 227–314, bows end at x 211 and start at 328
+const FLOOR_Y = 250; // bottom of the stack, on the rug (cream rows 236–256)
+const MW = 112; // mattress width: fits between the curtain bows
+const MH = 16; // mattress height: 10 of them + the princess fit under the crown (y 31)
+const PEA_INSET = 9; // distance of the innermost pea from the mattress centre
+const PEA_GAP = 15; // spacing between peas along a seam
 const SEAT_ROW = 46; // sprite row where she sits
 const OUT = '#3f6fb0';
+export const DROP_MS = 650; // how long a new pea takes to fall into place
 
 const C = {
   white: '#fbfdff', blue: '#bbd9f3', powder: '#a6cbee', light: '#dcebf9', cream: '#fbf3c0',
@@ -64,17 +68,36 @@ function loadImage(src) {
 }
 
 export async function loadArt(base = 'assets/game/') {
-  const [day, night, sit, sleep] = await Promise.all(
-    ['room-day.png', 'room-night.png', 'princess-sit.png', 'princess-sleep.png'].map((f) => loadImage(base + f)),
+  const [day, sit, sleep] = await Promise.all(
+    ['room-day.png', 'princess-sit.png', 'princess-sleep.png'].map((f) => loadImage(base + f)),
   );
+  const night = await loadImage(base + 'room-night.png').catch(() => duskOf(day));
   const sitMood = {};
   const sleepMood = {};
   for (const mood of ['perfect', 'okay', 'restless', 'awful']) {
     const face = paintFace(sit, SIT_FACES[mood], FACE_SKIN_AT.sit);
-    sitMood[mood] = [face, legFrame(face, 'right'), face, legFrame(face, 'left')];
+    sitMood[mood] = SWING.map(([l, r]) => legPose(face, l, r));
     sleepMood[mood] = paintFace(sleep, SLEEP_FACES[mood], FACE_SKIN_AT.sleep);
   }
+  // After an Awful night she sits slumped with her arms crossed: own sprite with the face drawn in,
+  // one frame (grumpy people don't swing their legs). Same hem row as the normal sprite, so SEAT_ROW holds.
+  const grumpy = await loadImage(base + 'princess-grumpy.png').catch(() => null);
+  if (grumpy) sitMood.awful = [grumpy];
   return { day, night, sitMood, sleepMood };
+}
+
+/** Stand-in night room until room-night.png exists: the day room tinted deep blue. */
+function duskOf(day) {
+  const c = document.createElement('canvas');
+  c.width = day.width;
+  c.height = day.height;
+  const g = c.getContext('2d');
+  g.drawImage(day, 0, 0);
+  g.globalCompositeOperation = 'multiply';
+  g.fillStyle = '#5b6fb4';
+  g.fillRect(0, 0, c.width, c.height);
+  g.globalCompositeOperation = 'source-over';
+  return c;
 }
 
 /** Pixel-rounded rectangle: outline then fill, corners cut by an inset profile. */
@@ -207,7 +230,7 @@ function drawCloud(g, x, y, t) {
  * Returns the princess's head position (canvas px) so the page can place the kaomoji bubble.
  */
 export function drawScene(g, art, opts) {
-  const { tasks, mood, wobble, night = 0, asleep = false, t = 0 } = opts;
+  const { tasks, mood, wobble, night = 0, asleep = false, t = 0, drops } = opts;
   g.imageSmoothingEnabled = false;
   g.clearRect(0, 0, W, H);
   g.drawImage(art.day, 0, 0, W, H);
@@ -238,10 +261,18 @@ export function drawScene(g, art, opts) {
   // peas sit in the seam under their mattress, poking out at the sides
   for (const p of placed) {
     const seamY = ys[p.layer] + MH - 1 + Math.floor(lift[p.layer] / 2);
-    // slot 0 pokes out past the edge; slots 1–2 bulge out of the seam a little further in
-    const off = p.slot * 11 - 1;
-    const px = p.side === 'left' ? xs[p.layer] + off : xs[p.layer] + MW - 1 - off;
-    drawPea(g, p.kind, px, seamY);
+    // peas bulge out of the seam toward the middle of the mattress: slot 0 nearest the centre
+    const off = PEA_INSET + p.slot * PEA_GAP;
+    const mid = xs[p.layer] + MW / 2;
+    const px = Math.round(p.side === 'left' ? mid - off : mid + off - 1);
+    // a freshly added pea falls in from above the frame, with one small bounce
+    let dy = 0;
+    const start = drops && drops.get(p.key);
+    if (start != null && t - start < DROP_MS) {
+      const e = Math.max(0, (t - start) / DROP_MS);
+      dy = e < 0.75 ? -(seamY + 12) * (1 - e / 0.75) ** 2 : -Math.round(6 * Math.sin(((e - 0.75) / 0.25) * Math.PI));
+    }
+    drawPea(g, p.kind, px, seamY + Math.round(dy));
   }
 
   // princess
@@ -261,12 +292,13 @@ export function drawScene(g, art, opts) {
     for (let bx = hx + 40; bx < hx + 74; bx += 6) g.fillRect(bx, top - 9, 2, 1);
   } else {
     const frames = art.sitMood[mood] || art.sitMood.okay;
-    const img = frames[Math.floor(t / 380) % frames.length];
+    const img = frames[Math.floor(t / 120) % frames.length];
     hx = CX - Math.floor(img.width / 2);
     hy = top + 4 - SEAT_ROW;
     g.drawImage(img, hx, hy);
   }
   drawEffects(g, mood, hx, hy, asleep, t);
 
-  return { headX: hx + 34, headY: hy + 6, peas: placed.length + overflow, overflow };
+  const img = asleep ? art.sleepMood[mood] || art.sleepMood.okay : art.sitMood.okay[0];
+  return { headX: hx + 34, headY: hy + 6, peas: placed.length + overflow, overflow, box: [hx, hy, img.width, img.height] };
 }
